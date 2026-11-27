@@ -18,24 +18,45 @@ public class DataContext : DbContext
     private static readonly ILoggerFactory EfLoggerFactory = LoggerFactory.Create(
         builder => builder.AddSerilog(dispose: false));
 
+    /// <summary>
+    /// Инициализирует новый экземпляр контекста БД с параметрами из <c>appsettings.json</c>.
+    /// </summary>
     [InjectionConstructor]
     public DataContext()
     {
     }
 
+    /// <summary>
+    /// Инициализирует новый экземпляр контекста БД с явно переданными параметрами.
+    /// </summary>
+    /// <param name="options">Параметры конфигурации <see cref="DbContext"/>.</param>
     public DataContext(DbContextOptions<DataContext> options)
         : base(options)
     {
     }
 
+    /// <summary>Категории гостиничных номеров.</summary>
     public DbSet<RoomCategory> RoomCategories => Set<RoomCategory>();
+
+    /// <summary>Гостиничные номера.</summary>
     public DbSet<HotelRoom> HotelRooms => Set<HotelRoom>();
+
+    /// <summary>Гости гостиницы.</summary>
     public DbSet<Guest> Guests => Set<Guest>();
+
+    /// <summary>Дополнительные платные услуги.</summary>
     public DbSet<ExtraService> ExtraServices => Set<ExtraService>();
+
+    /// <summary>Бронирования и проживание гостей.</summary>
     public DbSet<Booking> Bookings => Set<Booking>();
+
+    /// <summary>Заказы дополнительных услуг.</summary>
     public DbSet<ServiceOrder> ServiceOrders => Set<ServiceOrder>();
+
+    /// <summary>Позиции услуг внутри заказов.</summary>
     public DbSet<ServiceOrderItem> ServiceOrderItems => Set<ServiceOrderItem>();
 
+    /// <inheritdoc />
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (optionsBuilder.IsConfigured)
@@ -49,6 +70,7 @@ public class DataContext : DbContext
             .UseLoggerFactory(EfLoggerFactory);
     }
 
+    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -151,10 +173,10 @@ public class DataContext : DbContext
 
         IConfigurationRoot configuration = new ConfigurationBuilder()
             .SetBasePath(configDirectory)
-            .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
             .Build();
 
-        return configuration.GetConnectionString("DefaultConnection") ?? DefaultFallbackConnection;
+        return DatabaseSettings.FromConfiguration(configuration).DefaultConnection;
     }
 
     private static string? FindConfigDirectory(string startPath)

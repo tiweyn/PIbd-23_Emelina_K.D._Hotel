@@ -8,141 +8,97 @@ namespace ProjectHotel.Repositories.Implementations;
 /// <summary>
 /// Репозиторий дополнительных платных услуг на базе EF Core.
 /// </summary>
-public class ExtraServiceRepository : IExtraServiceRepository
+/// <param name="context">Контекст базы данных.</param>
+/// <param name="logger">Логгер Serilog.</param>
+public class ExtraServiceRepository(DataContext context, ILogger logger)
+    : RepositoryBase(context, logger), IExtraServiceRepository
 {
-    private readonly DataContext _context;
-    private readonly ILogger _logger;
-
-    public ExtraServiceRepository(DataContext context, ILogger logger)
-    {
-        _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-    }
-
+    /// <inheritdoc />
     public IEnumerable<ExtraService> ReadAll()
     {
-        _logger.Information("Запрос списка дополнительных услуг");
-        try
+        Logger.Information("Запрос списка дополнительных услуг");
+        return ExecuteRead(() =>
         {
-            List<ExtraService> result = _context.ExtraServices
+            List<ExtraService> result = Context.ExtraServices
                 .AsNoTracking()
                 .OrderBy(s => s.ServiceId)
                 .ToList();
 
-            _logger.Information("Получено дополнительных услуг: {Count}", result.Count);
+            Logger.Information("Получено дополнительных услуг: {Count}", result.Count);
             return result;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Ошибка при чтении списка дополнительных услуг");
-            throw;
-        }
+        }, "Ошибка при чтении списка дополнительных услуг");
     }
 
+    /// <inheritdoc />
     public ExtraService ReadById(int id)
     {
-        if (id <= 0)
-        {
-            throw new ArgumentException("Некорректный ID услуги", nameof(id));
-        }
+        EnsurePositiveId(id, nameof(id));
+        Logger.Information("Запрос дополнительной услуги по Id={ServiceId}", id);
 
-        _logger.Information("Запрос дополнительной услуги по Id={ServiceId}", id);
-        try
+        return ExecuteRead(() =>
         {
-            ExtraService? service = _context.ExtraServices
+            ExtraService? service = Context.ExtraServices
                 .AsNoTracking()
                 .FirstOrDefault(s => s.ServiceId == id);
 
             if (service is null)
             {
-                _logger.Warning("Дополнительная услуга с Id={ServiceId} не найдена", id);
-                throw new KeyNotFoundException($"Услуга с ID={id} не найдена");
+                Logger.Warning("Дополнительная услуга с Id={ServiceId} не найдена", id);
+                throw new KeyNotFoundException($"Услуга с ID={id} не найдена.");
             }
 
-            _logger.Information("Найдена услуга: Id={ServiceId}, Name={ServiceName}", service.ServiceId, service.ServiceName);
+            Logger.Information("Найдена услуга: Id={ServiceId}, Name={ServiceName}", service.ServiceId, service.ServiceName);
             return service;
-        }
-        catch (Exception ex) when (ex is not KeyNotFoundException)
-        {
-            _logger.Error(ex, "Ошибка при получении услуги Id={ServiceId}", id);
-            throw;
-        }
+        }, $"Ошибка при получении услуги Id={id}");
     }
 
+    /// <inheritdoc />
     public void Create(ExtraService service)
     {
         ArgumentNullException.ThrowIfNull(service);
-        _logger.Information("Создание услуги: Name={ServiceName}, Price={Price}", service.ServiceName, service.Price);
+        Logger.Information("Создание услуги: Name={ServiceName}, Price={Price}", service.ServiceName, service.Price);
 
-        try
+        ExecuteWrite(() =>
         {
-            _context.ExtraServices.Add(service);
-            _context.SaveChanges();
-            _context.ChangeTracker.Clear();
-
-            _logger.Information("Услуга создана с Id={ServiceId}", service.ServiceId);
-        }
-        catch (Exception ex)
-        {
-            _context.ChangeTracker.Clear();
-            _logger.Error(ex, "Ошибка при создании услуги {ServiceName}", service.ServiceName);
-            throw;
-        }
+            Context.ExtraServices.Add(service);
+            Context.SaveChanges();
+            Logger.Information("Услуга создана с Id={ServiceId}", service.ServiceId);
+        }, "дополнительная услуга", $"Ошибка при создании услуги {service.ServiceName}");
     }
 
+    /// <inheritdoc />
     public void Update(ExtraService service)
     {
         ArgumentNullException.ThrowIfNull(service);
-        if (service.ServiceId <= 0)
+        EnsurePositiveId(service.ServiceId, nameof(service.ServiceId));
+
+        Logger.Information("Обновление услуги: Id={ServiceId}, Name={ServiceName}, Price={Price}", service.ServiceId, service.ServiceName, service.Price);
+
+        ExecuteWrite(() =>
         {
-            throw new ArgumentException("Некорректный ID услуги", nameof(service.ServiceId));
-        }
+            ExtraService existing = Context.ExtraServices.Find(service.ServiceId)
+                ?? throw new KeyNotFoundException($"Услуга с ID={service.ServiceId} не найдена.");
 
-        _logger.Information("Обновление услуги: Id={ServiceId}, Name={ServiceName}, Price={Price}", service.ServiceId, service.ServiceName, service.Price);
-
-        try
-        {
-            ExtraService existing = _context.ExtraServices.Find(service.ServiceId)
-                ?? throw new KeyNotFoundException($"Услуга с ID={service.ServiceId} не найдена");
-
-            _context.Entry(existing).CurrentValues.SetValues(service);
-            _context.SaveChanges();
-            _context.ChangeTracker.Clear();
-
-            _logger.Information("Услуга Id={ServiceId} успешно обновлена", service.ServiceId);
-        }
-        catch (Exception ex)
-        {
-            _context.ChangeTracker.Clear();
-            _logger.Error(ex, "Ошибка при обновлении услуги Id={ServiceId}", service.ServiceId);
-            throw;
-        }
+            Context.Entry(existing).CurrentValues.SetValues(service);
+            Context.SaveChanges();
+            Logger.Information("Услуга Id={ServiceId} успешно обновлена", service.ServiceId);
+        }, "дополнительная услуга", $"Ошибка при обновлении услуги Id={service.ServiceId}");
     }
 
+    /// <inheritdoc />
     public void Delete(int id)
     {
-        if (id <= 0)
-        {
-            throw new ArgumentException("Некорректный ID услуги", nameof(id));
-        }
+        EnsurePositiveId(id, nameof(id));
+        Logger.Information("Удаление услуги Id={ServiceId}", id);
 
-        _logger.Information("Удаление услуги Id={ServiceId}", id);
-        try
+        ExecuteWrite(() =>
         {
-            ExtraService existing = _context.ExtraServices.Find(id)
-                ?? throw new KeyNotFoundException($"Услуга с ID={id} не найдена");
+            ExtraService existing = Context.ExtraServices.Find(id)
+                ?? throw new KeyNotFoundException($"Услуга с ID={id} не найдена.");
 
-            _context.ExtraServices.Remove(existing);
-            _context.SaveChanges();
-            _context.ChangeTracker.Clear();
-
-            _logger.Information("Услуга Id={ServiceId} успешно удалена", id);
-        }
-        catch (Exception ex)
-        {
-            _context.ChangeTracker.Clear();
-            _logger.Error(ex, "Ошибка при удалении услуги Id={ServiceId}", id);
-            throw;
-        }
+            Context.ExtraServices.Remove(existing);
+            Context.SaveChanges();
+            Logger.Information("Услуга Id={ServiceId} успешно удалена", id);
+        }, "дополнительная услуга", $"Ошибка при удалении услуги Id={id}");
     }
 }

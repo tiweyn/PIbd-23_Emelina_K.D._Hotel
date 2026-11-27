@@ -23,6 +23,8 @@ internal static class Program
             .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
             .Build();
 
+        DatabaseSettings.FromConfiguration(configuration);
+
         Log.Logger = new LoggerConfiguration()
             .ReadFrom.Configuration(configuration)
             .CreateLogger();
@@ -31,7 +33,10 @@ internal static class Program
         {
             Log.Information("Запуск приложения ProjectHotel");
             ApplicationConfiguration.Initialize();
-            Application.Run(CreateContainer().Resolve<FormMainHotel>());
+
+            using UnityContainer container = CreateContainer();
+            using FormMainHotel mainForm = container.Resolve<FormMainHotel>();
+            Application.Run(mainForm);
         }
         catch (Exception ex)
         {
@@ -47,7 +52,8 @@ internal static class Program
     /// <summary>
     /// Настраивает IoC-контейнер Unity, регистрируя логгер, контекст БД и репозитории.
     /// </summary>
-    private static IUnityContainer CreateContainer()
+    /// <returns>Настроенный экземпляр IoC-контейнера.</returns>
+    private static UnityContainer CreateContainer()
     {
         var container = new UnityContainer();
 

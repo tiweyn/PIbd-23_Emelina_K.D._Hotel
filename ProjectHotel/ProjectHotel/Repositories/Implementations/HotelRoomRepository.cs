@@ -8,155 +8,109 @@ namespace ProjectHotel.Repositories.Implementations;
 /// <summary>
 /// Репозиторий гостиничных номеров на базе EF Core.
 /// </summary>
-public class HotelRoomRepository : IHotelRoomRepository
+/// <param name="context">Контекст базы данных.</param>
+/// <param name="logger">Логгер Serilog.</param>
+public class HotelRoomRepository(DataContext context, ILogger logger)
+    : RepositoryBase(context, logger), IHotelRoomRepository
 {
-    private readonly DataContext _context;
-    private readonly ILogger _logger;
-
-    public HotelRoomRepository(DataContext context, ILogger logger)
-    {
-        _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-    }
-
+    /// <inheritdoc />
     public IEnumerable<HotelRoom> ReadAll()
     {
-        _logger.Information("Запрос списка номеров гостиницы");
-        try
+        Logger.Information("Запрос списка номеров гостиницы");
+        return ExecuteRead(() =>
         {
-            List<HotelRoom> result = _context.HotelRooms
+            List<HotelRoom> result = Context.HotelRooms
                 .AsNoTracking()
                 .OrderBy(r => r.RoomId)
                 .ToList();
 
-            _logger.Information("Получено номеров гостиницы: {Count}", result.Count);
+            Logger.Information("Получено номеров гостиницы: {Count}", result.Count);
             return result;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Ошибка при чтении списка номеров гостиницы");
-            throw;
-        }
+        }, "Ошибка при чтении списка номеров гостиницы");
     }
 
+    /// <inheritdoc />
     public HotelRoom ReadById(int id)
     {
-        if (id <= 0)
-        {
-            throw new ArgumentException("Некорректный ID номера", nameof(id));
-        }
+        EnsurePositiveId(id, nameof(id));
+        Logger.Information("Запрос номера гостиницы по Id={RoomId}", id);
 
-        _logger.Information("Запрос номера гостиницы по Id={RoomId}", id);
-        try
+        return ExecuteRead(() =>
         {
-            HotelRoom? room = _context.HotelRooms
+            HotelRoom? room = Context.HotelRooms
                 .AsNoTracking()
                 .FirstOrDefault(r => r.RoomId == id);
 
             if (room is null)
             {
-                _logger.Warning("Номер гостиницы с Id={RoomId} не найден", id);
-                throw new KeyNotFoundException($"Номер с ID={id} не найден");
+                Logger.Warning("Номер гостиницы с Id={RoomId} не найден", id);
+                throw new KeyNotFoundException($"Номер с ID={id} не найден.");
             }
 
-            _logger.Information("Найден номер гостиницы: Id={RoomId}, RoomNumber={RoomNumber}", room.RoomId, room.RoomNumber);
+            Logger.Information("Найден номер гостиницы: Id={RoomId}, RoomNumber={RoomNumber}", room.RoomId, room.RoomNumber);
             return room;
-        }
-        catch (Exception ex) when (ex is not KeyNotFoundException)
-        {
-            _logger.Error(ex, "Ошибка при получении номера гостиницы Id={RoomId}", id);
-            throw;
-        }
+        }, $"Ошибка при получении номера гостиницы Id={id}");
     }
 
+    /// <inheritdoc />
     public void Create(HotelRoom room)
     {
         ArgumentNullException.ThrowIfNull(room);
-        if (room.CategoryId <= 0)
-        {
-            throw new ArgumentException("Некорректный ID категории", nameof(room.CategoryId));
-        }
+        EnsurePositiveId(room.CategoryId, nameof(room.CategoryId));
 
-        _logger.Information(
+        Logger.Information(
             "Создание номера гостиницы: RoomNumber={RoomNumber}, Floor={Floor}, CategoryId={CategoryId}",
             room.RoomNumber,
             room.Floor,
             room.CategoryId);
 
-        try
+        ExecuteWrite(() =>
         {
-            _context.HotelRooms.Add(room);
-            _context.SaveChanges();
-            _context.ChangeTracker.Clear();
-
-            _logger.Information("Номер гостиницы создан с Id={RoomId}", room.RoomId);
-        }
-        catch (Exception ex)
-        {
-            _context.ChangeTracker.Clear();
-            _logger.Error(ex, "Ошибка при создании номера гостиницы {RoomNumber}", room.RoomNumber);
-            throw;
-        }
+            Context.HotelRooms.Add(room);
+            Context.SaveChanges();
+            Logger.Information("Номер гостиницы создан с Id={RoomId}", room.RoomId);
+        }, "номер гостиницы", $"Ошибка при создании номера гостиницы {room.RoomNumber}");
     }
 
+    /// <inheritdoc />
     public void Update(HotelRoom room)
     {
         ArgumentNullException.ThrowIfNull(room);
-        if (room.RoomId <= 0)
-        {
-            throw new ArgumentException("Некорректный ID номера", nameof(room.RoomId));
-        }
+        EnsurePositiveId(room.RoomId, nameof(room.RoomId));
+        EnsurePositiveId(room.CategoryId, nameof(room.CategoryId));
 
-        _logger.Information(
+        Logger.Information(
             "Обновление номера гостиницы: Id={RoomId}, RoomNumber={RoomNumber}, Floor={Floor}, CategoryId={CategoryId}",
             room.RoomId,
             room.RoomNumber,
             room.Floor,
             room.CategoryId);
 
-        try
+        ExecuteWrite(() =>
         {
-            HotelRoom existing = _context.HotelRooms.Find(room.RoomId)
-                ?? throw new KeyNotFoundException($"Номер с ID={room.RoomId} не найден");
+            HotelRoom existing = Context.HotelRooms.Find(room.RoomId)
+                ?? throw new KeyNotFoundException($"Номер с ID={room.RoomId} не найден.");
 
-            _context.Entry(existing).CurrentValues.SetValues(room);
-            _context.SaveChanges();
-            _context.ChangeTracker.Clear();
-
-            _logger.Information("Номер гостиницы Id={RoomId} успешно обновлён", room.RoomId);
-        }
-        catch (Exception ex)
-        {
-            _context.ChangeTracker.Clear();
-            _logger.Error(ex, "Ошибка при обновлении номера гостиницы Id={RoomId}", room.RoomId);
-            throw;
-        }
+            Context.Entry(existing).CurrentValues.SetValues(room);
+            Context.SaveChanges();
+            Logger.Information("Номер гостиницы Id={RoomId} успешно обновлён", room.RoomId);
+        }, "номер гостиницы", $"Ошибка при обновлении номера гостиницы Id={room.RoomId}");
     }
 
+    /// <inheritdoc />
     public void Delete(int id)
     {
-        if (id <= 0)
-        {
-            throw new ArgumentException("Некорректный ID номера", nameof(id));
-        }
+        EnsurePositiveId(id, nameof(id));
+        Logger.Information("Удаление номера гостиницы Id={RoomId}", id);
 
-        _logger.Information("Удаление номера гостиницы Id={RoomId}", id);
-        try
+        ExecuteWrite(() =>
         {
-            HotelRoom existing = _context.HotelRooms.Find(id)
-                ?? throw new KeyNotFoundException($"Номер с ID={id} не найден");
+            HotelRoom existing = Context.HotelRooms.Find(id)
+                ?? throw new KeyNotFoundException($"Номер с ID={id} не найден.");
 
-            _context.HotelRooms.Remove(existing);
-            _context.SaveChanges();
-            _context.ChangeTracker.Clear();
-
-            _logger.Information("Номер гостиницы Id={RoomId} успешно удалён", id);
-        }
-        catch (Exception ex)
-        {
-            _context.ChangeTracker.Clear();
-            _logger.Error(ex, "Ошибка при удалении номера гостиницы Id={RoomId}", id);
-            throw;
-        }
+            Context.HotelRooms.Remove(existing);
+            Context.SaveChanges();
+            Logger.Information("Номер гостиницы Id={RoomId} успешно удалён", id);
+        }, "номер гостиницы", $"Ошибка при удалении номера гостиницы Id={id}");
     }
 }

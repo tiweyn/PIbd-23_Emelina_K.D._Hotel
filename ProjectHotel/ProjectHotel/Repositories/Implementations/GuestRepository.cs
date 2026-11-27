@@ -8,141 +8,97 @@ namespace ProjectHotel.Repositories.Implementations;
 /// <summary>
 /// Репозиторий гостей гостиницы на базе EF Core.
 /// </summary>
-public class GuestRepository : IGuestRepository
+/// <param name="context">Контекст базы данных.</param>
+/// <param name="logger">Логгер Serilog.</param>
+public class GuestRepository(DataContext context, ILogger logger)
+    : RepositoryBase(context, logger), IGuestRepository
 {
-    private readonly DataContext _context;
-    private readonly ILogger _logger;
-
-    public GuestRepository(DataContext context, ILogger logger)
-    {
-        _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-    }
-
+    /// <inheritdoc />
     public IEnumerable<Guest> ReadAll()
     {
-        _logger.Information("Запрос списка гостей");
-        try
+        Logger.Information("Запрос списка гостей");
+        return ExecuteRead(() =>
         {
-            List<Guest> result = _context.Guests
+            List<Guest> result = Context.Guests
                 .AsNoTracking()
                 .OrderBy(g => g.GuestId)
                 .ToList();
 
-            _logger.Information("Получено гостей: {Count}", result.Count);
+            Logger.Information("Получено гостей: {Count}", result.Count);
             return result;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Ошибка при чтении списка гостей");
-            throw;
-        }
+        }, "Ошибка при чтении списка гостей");
     }
 
+    /// <inheritdoc />
     public Guest ReadById(int id)
     {
-        if (id <= 0)
-        {
-            throw new ArgumentException("Некорректный ID гостя", nameof(id));
-        }
+        EnsurePositiveId(id, nameof(id));
+        Logger.Information("Запрос гостя по Id={GuestId}", id);
 
-        _logger.Information("Запрос гостя по Id={GuestId}", id);
-        try
+        return ExecuteRead(() =>
         {
-            Guest? guest = _context.Guests
+            Guest? guest = Context.Guests
                 .AsNoTracking()
                 .FirstOrDefault(g => g.GuestId == id);
 
             if (guest is null)
             {
-                _logger.Warning("Гость с Id={GuestId} не найден", id);
-                throw new KeyNotFoundException($"Гость с ID={id} не найден");
+                Logger.Warning("Гость с Id={GuestId} не найден", id);
+                throw new KeyNotFoundException($"Гость с ID={id} не найден.");
             }
 
-            _logger.Information("Найден гость: Id={GuestId}, FullName={FullName}", guest.GuestId, guest.FullName);
+            Logger.Information("Найден гость: Id={GuestId}, FullName={FullName}", guest.GuestId, guest.FullName);
             return guest;
-        }
-        catch (Exception ex) when (ex is not KeyNotFoundException)
-        {
-            _logger.Error(ex, "Ошибка при получении гостя Id={GuestId}", id);
-            throw;
-        }
+        }, $"Ошибка при получении гостя Id={id}");
     }
 
+    /// <inheritdoc />
     public void Create(Guest guest)
     {
         ArgumentNullException.ThrowIfNull(guest);
-        _logger.Information("Создание записи гостя: FullName={FullName}, Phone={Phone}", guest.FullName, guest.Phone);
+        Logger.Information("Создание записи гостя: FullName={FullName}, Phone={Phone}", guest.FullName, guest.Phone);
 
-        try
+        ExecuteWrite(() =>
         {
-            _context.Guests.Add(guest);
-            _context.SaveChanges();
-            _context.ChangeTracker.Clear();
-
-            _logger.Information("Гость создан с Id={GuestId}", guest.GuestId);
-        }
-        catch (Exception ex)
-        {
-            _context.ChangeTracker.Clear();
-            _logger.Error(ex, "Ошибка при создании гостя {FullName}", guest.FullName);
-            throw;
-        }
+            Context.Guests.Add(guest);
+            Context.SaveChanges();
+            Logger.Information("Гость создан с Id={GuestId}", guest.GuestId);
+        }, "гость", $"Ошибка при создании гостя {guest.FullName}");
     }
 
+    /// <inheritdoc />
     public void Update(Guest guest)
     {
         ArgumentNullException.ThrowIfNull(guest);
-        if (guest.GuestId <= 0)
+        EnsurePositiveId(guest.GuestId, nameof(guest.GuestId));
+
+        Logger.Information("Обновление записи гостя: Id={GuestId}, FullName={FullName}", guest.GuestId, guest.FullName);
+
+        ExecuteWrite(() =>
         {
-            throw new ArgumentException("Некорректный ID гостя", nameof(guest.GuestId));
-        }
+            Guest existing = Context.Guests.Find(guest.GuestId)
+                ?? throw new KeyNotFoundException($"Гость с ID={guest.GuestId} не найден.");
 
-        _logger.Information("Обновление записи гостя: Id={GuestId}, FullName={FullName}", guest.GuestId, guest.FullName);
-
-        try
-        {
-            Guest existing = _context.Guests.Find(guest.GuestId)
-                ?? throw new KeyNotFoundException($"Гость с ID={guest.GuestId} не найден");
-
-            _context.Entry(existing).CurrentValues.SetValues(guest);
-            _context.SaveChanges();
-            _context.ChangeTracker.Clear();
-
-            _logger.Information("Гость Id={GuestId} успешно обновлён", guest.GuestId);
-        }
-        catch (Exception ex)
-        {
-            _context.ChangeTracker.Clear();
-            _logger.Error(ex, "Ошибка при обновлении гостя Id={GuestId}", guest.GuestId);
-            throw;
-        }
+            Context.Entry(existing).CurrentValues.SetValues(guest);
+            Context.SaveChanges();
+            Logger.Information("Гость Id={GuestId} успешно обновлён", guest.GuestId);
+        }, "гость", $"Ошибка при обновлении гостя Id={guest.GuestId}");
     }
 
+    /// <inheritdoc />
     public void Delete(int id)
     {
-        if (id <= 0)
-        {
-            throw new ArgumentException("Некорректный ID гостя", nameof(id));
-        }
+        EnsurePositiveId(id, nameof(id));
+        Logger.Information("Удаление гостя Id={GuestId}", id);
 
-        _logger.Information("Удаление гостя Id={GuestId}", id);
-        try
+        ExecuteWrite(() =>
         {
-            Guest existing = _context.Guests.Find(id)
-                ?? throw new KeyNotFoundException($"Гость с ID={id} не найден");
+            Guest existing = Context.Guests.Find(id)
+                ?? throw new KeyNotFoundException($"Гость с ID={id} не найден.");
 
-            _context.Guests.Remove(existing);
-            _context.SaveChanges();
-            _context.ChangeTracker.Clear();
-
-            _logger.Information("Гость Id={GuestId} успешно удалён", id);
-        }
-        catch (Exception ex)
-        {
-            _context.ChangeTracker.Clear();
-            _logger.Error(ex, "Ошибка при удалении гостя Id={GuestId}", id);
-            throw;
-        }
+            Context.Guests.Remove(existing);
+            Context.SaveChanges();
+            Logger.Information("Гость Id={GuestId} успешно удалён", id);
+        }, "гость", $"Ошибка при удалении гостя Id={id}");
     }
 }

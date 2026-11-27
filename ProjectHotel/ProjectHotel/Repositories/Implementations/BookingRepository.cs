@@ -8,29 +8,24 @@ namespace ProjectHotel.Repositories.Implementations;
 /// <summary>
 /// Репозиторий бронирований и проживания гостей на базе EF Core.
 /// </summary>
-public class BookingRepository : IBookingRepository
+/// <param name="context">Контекст базы данных.</param>
+/// <param name="logger">Логгер Serilog.</param>
+public class BookingRepository(DataContext context, ILogger logger)
+    : RepositoryBase(context, logger), IBookingRepository
 {
-    private readonly DataContext _context;
-    private readonly ILogger _logger;
-
-    public BookingRepository(DataContext context, ILogger logger)
-    {
-        _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-    }
-
+    /// <inheritdoc />
     public IEnumerable<Booking> ReadAll(DateTime? fromDate = null, DateTime? toDate = null, int? guestId = null, int? roomId = null)
     {
-        _logger.Information(
+        Logger.Information(
             "Запрос списка бронирований: FromDate={FromDate}, ToDate={ToDate}, GuestId={GuestId}, RoomId={RoomId}",
             fromDate,
             toDate,
             guestId,
             roomId);
 
-        try
+        return ExecuteRead(() =>
         {
-            IQueryable<Booking> query = _context.Bookings.AsNoTracking();
+            IQueryable<Booking> query = Context.Bookings.AsNoTracking();
 
             if (fromDate.HasValue)
             {
@@ -50,29 +45,19 @@ public class BookingRepository : IBookingRepository
             }
 
             List<Booking> result = query.OrderBy(b => b.BookingId).ToList();
-            _logger.Information("Получено бронирований: {Count}", result.Count);
+            Logger.Information("Получено бронирований: {Count}", result.Count);
             return result;
-        }
-        catch (Exception ex)
-        {
-            _logger.Error(ex, "Ошибка при чтении списка бронирований");
-            throw;
-        }
+        }, "Ошибка при чтении списка бронирований");
     }
 
+    /// <inheritdoc />
     public void Create(Booking booking)
     {
         ArgumentNullException.ThrowIfNull(booking);
-        if (booking.GuestId <= 0)
-        {
-            throw new ArgumentException("Некорректный ID гостя", nameof(booking.GuestId));
-        }
-        if (booking.RoomId <= 0)
-        {
-            throw new ArgumentException("Некорректный ID номера", nameof(booking.RoomId));
-        }
+        EnsurePositiveId(booking.GuestId, nameof(booking.GuestId));
+        EnsurePositiveId(booking.RoomId, nameof(booking.RoomId));
 
-        _logger.Information(
+        Logger.Information(
             "Создание бронирования: GuestId={GuestId}, RoomId={RoomId}, CheckIn={CheckIn}, CheckOut={CheckOut}, PaymentStatus={Status}, TotalCost={TotalCost}",
             booking.GuestId,
             booking.RoomId,
@@ -81,19 +66,11 @@ public class BookingRepository : IBookingRepository
             booking.PaymentStatus,
             booking.TotalCost);
 
-        try
+        ExecuteWrite(() =>
         {
-            _context.Bookings.Add(booking);
-            _context.SaveChanges();
-            _context.ChangeTracker.Clear();
-
-            _logger.Information("Бронирование создано с Id={BookingId}", booking.BookingId);
-        }
-        catch (Exception ex)
-        {
-            _context.ChangeTracker.Clear();
-            _logger.Error(ex, "Ошибка при создании бронирования GuestId={GuestId}, RoomId={RoomId}", booking.GuestId, booking.RoomId);
-            throw;
-        }
+            Context.Bookings.Add(booking);
+            Context.SaveChanges();
+            Logger.Information("Бронирование создано с Id={BookingId}", booking.BookingId);
+        }, "бронирование", $"Ошибка при создании бронирования GuestId={booking.GuestId}, RoomId={booking.RoomId}");
     }
 }
