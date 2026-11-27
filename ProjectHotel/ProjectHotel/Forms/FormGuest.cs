@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.IO;
 using System.Windows.Forms;
 using ProjectHotel.Entities;
@@ -11,6 +12,7 @@ public partial class FormGuest : Form
     private readonly IGuestRepository _repository;
     private int? _guestId;
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int Id
     {
         set

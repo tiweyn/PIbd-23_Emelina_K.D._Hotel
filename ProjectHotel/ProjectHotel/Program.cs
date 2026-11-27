@@ -1,41 +1,66 @@
-using System;
-using System.Windows.Forms;
-using Unity;
-using Unity.Lifetime;
-using ProjectHotel.Forms;
+п»їusing Microsoft.Extensions.Configuration;
+using ProjectHotel.Data;
 using ProjectHotel.Repositories;
 using ProjectHotel.Repositories.Implementations;
+using Serilog;
+using Unity;
+using Unity.Lifetime;
 
 namespace ProjectHotel;
 
 internal static class Program
 {
     /// <summary>
-    ///  The main entry point for the application.
+    /// РўРѕС‡РєР° РІС…РѕРґР° РІ РїСЂРёР»РѕР¶РµРЅРёРµ.
     /// </summary>
     [STAThread]
-    static void Main()
+    private static void Main()
     {
-        // To customize application configuration such as set high DPI settings or default font,
-        // see https://aka.ms/applicationconfiguration.
-        ApplicationConfiguration.Initialize();
-        Application.Run(CreateContainer().Resolve<FormMainHotel>());
+        AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
+        IConfigurationRoot configuration = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+            .Build();
+
+        Log.Logger = new LoggerConfiguration()
+            .ReadFrom.Configuration(configuration)
+            .CreateLogger();
+
+        try
+        {
+            Log.Information("Р—Р°РїСѓСЃРє РїСЂРёР»РѕР¶РµРЅРёСЏ ProjectHotel");
+            ApplicationConfiguration.Initialize();
+            Application.Run(CreateContainer().Resolve<FormMainHotel>());
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "РљСЂРёС‚РёС‡РµСЃРєР°СЏ РѕС€РёР±РєР° РїСЂРёР»РѕР¶РµРЅРёСЏ");
+            throw;
+        }
+        finally
+        {
+            Log.CloseAndFlush();
+        }
     }
 
     /// <summary>
-    /// Метод создает IoC-контейнер, связывает интерфейсы с заглушками и возвращает готовый контейнер
+    /// РќР°СЃС‚СЂР°РёРІР°РµС‚ IoC-РєРѕРЅС‚РµР№РЅРµСЂ Unity, СЂРµРіРёСЃС‚СЂРёСЂСѓСЏ Р»РѕРіРіРµСЂ, РєРѕРЅС‚РµРєСЃС‚ Р‘Р” Рё СЂРµРїРѕР·РёС‚РѕСЂРёРё.
     /// </summary>
     private static IUnityContainer CreateContainer()
     {
         var container = new UnityContainer();
 
-        // Регистрация справочников
+        container.RegisterInstance<ILogger>(Log.Logger);
+        container.RegisterType<DataContext>(new TransientLifetimeManager());
+
+        // Р РµРїРѕР·РёС‚РѕСЂРёРё СЃРїСЂР°РІРѕС‡РЅРёРєРѕРІ
         container.RegisterType<IRoomCategoryRepository, RoomCategoryRepository>(new TransientLifetimeManager());
         container.RegisterType<IHotelRoomRepository, HotelRoomRepository>(new TransientLifetimeManager());
         container.RegisterType<IGuestRepository, GuestRepository>(new TransientLifetimeManager());
         container.RegisterType<IExtraServiceRepository, ExtraServiceRepository>(new TransientLifetimeManager());
 
-        // Регистрация операций
+        // Р РµРїРѕР·РёС‚РѕСЂРёРё РѕРїРµСЂР°С†РёР№
         container.RegisterType<IBookingRepository, BookingRepository>(new TransientLifetimeManager());
         container.RegisterType<IServiceOrderRepository, ServiceOrderRepository>(new TransientLifetimeManager());
 

@@ -426,3 +426,12 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Lab 2: explicit build artifacts and Serilog logs exclusions
+bin/
+obj/
+Logs/
+logs/
+*.log
+*.exe
+*.dll

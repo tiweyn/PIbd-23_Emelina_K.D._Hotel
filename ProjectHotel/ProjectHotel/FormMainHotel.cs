@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using System.Windows.Forms;
 using Unity;
 using ProjectHotel.Forms;
@@ -18,36 +18,36 @@ public partial class FormMainHotel : Form
     private void CategoriesToolStripMenuItem_Click(object? sender, EventArgs e)
     {
         try { _container.Resolve<FormRoomCategories>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "РћС€РёР±РєР° РїСЂРё Р·Р°РіСЂСѓР·РєРµ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
     private void RoomsToolStripMenuItem_Click(object? sender, EventArgs e)
     {
         try { _container.Resolve<FormHotelRooms>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "РћС€РёР±РєР° РїСЂРё Р·Р°РіСЂСѓР·РєРµ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
     private void GuestsToolStripMenuItem_Click(object? sender, EventArgs e)
     {
         try { _container.Resolve<FormGuests>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "РћС€РёР±РєР° РїСЂРё Р·Р°РіСЂСѓР·РєРµ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
     private void ExtraServicesToolStripMenuItem_Click(object? sender, EventArgs e)
     {
         try { _container.Resolve<FormExtraServices>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "РћС€РёР±РєР° РїСЂРё Р·Р°РіСЂСѓР·РєРµ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
     private void BookingsToolStripMenuItem_Click(object? sender, EventArgs e)
     {
         try { _container.Resolve<FormBookings>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "РћС€РёР±РєР° РїСЂРё Р·Р°РіСЂСѓР·РєРµ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
     private void ServiceOrdersToolStripMenuItem_Click(object? sender, EventArgs e)
     {
         try { _container.Resolve<FormServiceOrders>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "РћС€РёР±РєР° РїСЂРё Р·Р°РіСЂСѓР·РєРµ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 }
