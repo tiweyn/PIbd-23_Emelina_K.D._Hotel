@@ -1,18 +1,19 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics.Tracing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿namespace ProjectHotel.Entities.Enums;
 
-namespace ProjectHotel.Entities.Enums;
 /// <summary>
-/// Статус оплаты бронирования
+/// Статус оплаты бронирования.
 /// </summary>
 public enum PaymentStatus
 {
+    /// <summary>Статус не выбран.</summary>
     None = 0,
+
+    /// <summary>Ожидает оплаты.</summary>
     Pending = 1,
+
+    /// <summary>Оплачено.</summary>
     Paid = 2,
+
+    /// <summary>Возвращено.</summary>
     Rufunded = 3
 }

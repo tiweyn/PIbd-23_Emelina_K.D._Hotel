@@ -1,29 +1,54 @@
-﻿using System;
-using System.Windows.Forms;
-using ProjectHotel.Entities;
+﻿using ProjectHotel.Entities;
 using ProjectHotel.Entities.Enums;
 using ProjectHotel.Repositories;
 
 namespace ProjectHotel.Forms;
 
+/// <summary>
+/// Форма создания бронирования номера гостем.
+/// </summary>
 public partial class FormBooking : Form
 {
     private readonly IBookingRepository _bookingRepository;
 
-    public FormBooking(IBookingRepository bookingRepository, IGuestRepository guestRepository, IHotelRoomRepository roomRepository)
+    /// <summary>
+    /// Инициализирует форму создания бронирования.
+    /// </summary>
+    /// <param name="bookingRepository">Репозиторий бронирований.</param>
+    /// <param name="guestRepository">Репозиторий гостей для выпадающего списка.</param>
+    /// <param name="roomRepository">Репозиторий номеров для выпадающего списка.</param>
+    public FormBooking(
+        IBookingRepository bookingRepository,
+        IGuestRepository guestRepository,
+        IHotelRoomRepository roomRepository)
     {
         InitializeComponent();
         _bookingRepository = bookingRepository ?? throw new ArgumentNullException(nameof(bookingRepository));
+        ArgumentNullException.ThrowIfNull(guestRepository);
+        ArgumentNullException.ThrowIfNull(roomRepository);
 
-        comboBoxGuest.DataSource = guestRepository.ReadAll();
-        comboBoxGuest.DisplayMember = "FullName";
-        comboBoxGuest.ValueMember = "GuestId";
+        using (guestRepository as IDisposable)
+        {
+            comboBoxGuest.DataSource = guestRepository.ReadAll();
+            comboBoxGuest.DisplayMember = "FullName";
+            comboBoxGuest.ValueMember = "GuestId";
+        }
 
-        comboBoxRoom.DataSource = roomRepository.ReadAll();
-        comboBoxRoom.DisplayMember = "RoomNumber";
-        comboBoxRoom.ValueMember = "RoomId";
+        using (roomRepository as IDisposable)
+        {
+            comboBoxRoom.DataSource = roomRepository.ReadAll();
+            comboBoxRoom.DisplayMember = "RoomNumber";
+            comboBoxRoom.ValueMember = "RoomId";
+        }
 
-        comboBoxPaymentStatus.DataSource = Enum.GetValues(typeof(PaymentStatus));
+        comboBoxPaymentStatus.DataSource = Enum.GetValues<PaymentStatus>();
+    }
+
+    /// <inheritdoc />
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        (_bookingRepository as IDisposable)?.Dispose();
+        base.OnFormClosed(e);
     }
 
     private void ButtonSave_Click(object? sender, EventArgs e)
@@ -32,11 +57,11 @@ public partial class FormBooking : Form
         {
             if (comboBoxGuest.SelectedIndex < 0 || comboBoxRoom.SelectedIndex < 0 || comboBoxPaymentStatus.SelectedIndex < 1)
             {
-                throw new Exception("Имеются незаполненные поля");
+                throw new InvalidOperationException("Имеются незаполненные поля");
             }
             if (dateTimePickerCheckOut.Value <= dateTimePickerCheckIn.Value)
             {
-                throw new Exception("Дата выезда должна быть позже даты заезда");
+                throw new InvalidOperationException("Дата выезда должна быть позже даты заезда");
             }
 
             _bookingRepository.Create(Booking.CreateOperation(
@@ -50,7 +75,10 @@ public partial class FormBooking : Form
 
             Close();
         }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при сохранении", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Ошибка при сохранении", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void ButtonCancel_Click(object? sender, EventArgs e) => Close();

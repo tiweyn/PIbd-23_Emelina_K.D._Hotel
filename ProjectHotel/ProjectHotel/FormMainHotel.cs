@@ -1,53 +1,47 @@
-using System;
-using System.Windows.Forms;
+Ôªøusing ProjectHotel.Forms;
 using Unity;
-using ProjectHotel.Forms;
 
 namespace ProjectHotel;
 
+/// <summary>
+/// –ì–ª–∞–≤–Ω–∞—è —Ñ–æ—Ä–º–∞ –ø—Ä–∏–ª–æ–∂–µ–Ω–∏—è —É—á—ë—Ç–∞ –≤ –≥–æ—Å—Ç–∏–Ω–∏—Ü–µ.
+/// </summary>
 public partial class FormMainHotel : Form
 {
     private readonly IUnityContainer _container;
 
+    /// <summary>
+    /// –ò–Ω–∏—Ü–∏–∞–ª–∏–∑–∏—Ä—É–µ—Ç –≥–ª–∞–≤–Ω—É—é —Ñ–æ—Ä–º—É –ø—Ä–∏–ª–æ–∂–µ–Ω–∏—è.
+    /// </summary>
+    /// <param name="container">IoC-–∫–æ–Ω—Ç–µ–π–Ω–µ—Ä –¥–ª—è —Å–æ–∑–¥–∞–Ω–∏—è –¥–æ—á–µ—Ä–Ω–∏—Ö —Ñ–æ—Ä–º.</param>
     public FormMainHotel(IUnityContainer container)
     {
         InitializeComponent();
         _container = container ?? throw new ArgumentNullException(nameof(container));
     }
 
-    private void CategoriesToolStripMenuItem_Click(object? sender, EventArgs e)
-    {
-        try { _container.Resolve<FormRoomCategories>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Œ¯Ë·Í‡ ÔË Á‡„ÛÁÍÂ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
-    }
+    private void CategoriesToolStripMenuItem_Click(object? sender, EventArgs e) => OpenDialog<FormRoomCategories>();
 
-    private void RoomsToolStripMenuItem_Click(object? sender, EventArgs e)
-    {
-        try { _container.Resolve<FormHotelRooms>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Œ¯Ë·Í‡ ÔË Á‡„ÛÁÍÂ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
-    }
+    private void RoomsToolStripMenuItem_Click(object? sender, EventArgs e) => OpenDialog<FormHotelRooms>();
 
-    private void GuestsToolStripMenuItem_Click(object? sender, EventArgs e)
-    {
-        try { _container.Resolve<FormGuests>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Œ¯Ë·Í‡ ÔË Á‡„ÛÁÍÂ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
-    }
+    private void GuestsToolStripMenuItem_Click(object? sender, EventArgs e) => OpenDialog<FormGuests>();
 
-    private void ExtraServicesToolStripMenuItem_Click(object? sender, EventArgs e)
-    {
-        try { _container.Resolve<FormExtraServices>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Œ¯Ë·Í‡ ÔË Á‡„ÛÁÍÂ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
-    }
+    private void ExtraServicesToolStripMenuItem_Click(object? sender, EventArgs e) => OpenDialog<FormExtraServices>();
 
-    private void BookingsToolStripMenuItem_Click(object? sender, EventArgs e)
-    {
-        try { _container.Resolve<FormBookings>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Œ¯Ë·Í‡ ÔË Á‡„ÛÁÍÂ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
-    }
+    private void BookingsToolStripMenuItem_Click(object? sender, EventArgs e) => OpenDialog<FormBookings>();
 
-    private void ServiceOrdersToolStripMenuItem_Click(object? sender, EventArgs e)
+    private void ServiceOrdersToolStripMenuItem_Click(object? sender, EventArgs e) => OpenDialog<FormServiceOrders>();
+
+    private void OpenDialog<TForm>() where TForm : Form
     {
-        try { _container.Resolve<FormServiceOrders>().ShowDialog(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Œ¯Ë·Í‡ ÔË Á‡„ÛÁÍÂ", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        try
+        {
+            using TForm form = _container.Resolve<TForm>();
+            form.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "–û—à–∏–±–∫–∞ –ø—Ä–∏ –∑–∞–≥—Ä—É–∑–∫–µ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 }
