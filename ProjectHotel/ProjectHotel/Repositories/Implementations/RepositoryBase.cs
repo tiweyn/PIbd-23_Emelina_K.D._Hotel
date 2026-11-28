@@ -85,7 +85,7 @@ public abstract class RepositoryBase(DataContext context, ILogger logger) : IDis
     {
         if (exception.InnerException is PostgresException pgEx)
         {
-            if (pgEx.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+            if (pgEx.SqlState is PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.RestrictViolation)
             {
                 return new InvalidOperationException(
                     $"Операция над «{entityDescription}» невозможна из-за связей с другими записями в базе данных.",
