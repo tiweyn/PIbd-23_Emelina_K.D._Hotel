@@ -435,3 +435,9 @@ logs/
 *.log
 *.exe
 *.dll
+
+# Lab 3: generated report files
+*.docx
+*.xlsx
+*.pdf
+ReportsOutput/

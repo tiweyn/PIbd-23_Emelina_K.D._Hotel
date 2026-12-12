@@ -1,5 +1,7 @@
 ﻿using Microsoft.Extensions.Configuration;
 using ProjectHotel.Data;
+using ProjectHotel.Reports;
+using ProjectHotel.Reports.Implementations;
 using ProjectHotel.Repositories;
 using ProjectHotel.Repositories.Implementations;
 using Serilog;
@@ -69,6 +71,11 @@ internal static class Program
         // Репозитории операций
         container.RegisterType<IBookingRepository, BookingRepository>(new TransientLifetimeManager());
         container.RegisterType<IServiceOrderRepository, ServiceOrderRepository>(new TransientLifetimeManager());
+
+        // Отчёты (ЛР3)
+        container.RegisterType<IWordDirectoriesReport, WordDirectoriesReport>(new TransientLifetimeManager());
+        container.RegisterType<IExcelOperationsReport, ExcelOperationsReport>(new TransientLifetimeManager());
+        container.RegisterType<IPdfChartReport, PdfChartReport>(new TransientLifetimeManager());
 
         return container;
     }

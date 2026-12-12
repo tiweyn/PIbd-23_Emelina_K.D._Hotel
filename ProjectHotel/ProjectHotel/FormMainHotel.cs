@@ -32,6 +32,12 @@ public partial class FormMainHotel : Form
 
     private void ServiceOrdersToolStripMenuItem_Click(object? sender, EventArgs e) => OpenDialog<FormServiceOrders>();
 
+    private void ReportWordToolStripMenuItem_Click(object? sender, EventArgs e) => OpenDialog<FormReportWord>();
+
+    private void ReportExcelToolStripMenuItem_Click(object? sender, EventArgs e) => OpenDialog<FormReportExcel>();
+
+    private void ReportPdfToolStripMenuItem_Click(object? sender, EventArgs e) => OpenDialog<FormReportPdf>();
+
     private void OpenDialog<TForm>() where TForm : Form
     {
         try
