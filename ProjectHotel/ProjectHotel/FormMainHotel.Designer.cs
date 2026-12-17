@@ -28,12 +28,15 @@
             bookingsToolStripMenuItem = new ToolStripMenuItem();
             serviceOrdersToolStripMenuItem = new ToolStripMenuItem();
             reportsToolStripMenuItem = new ToolStripMenuItem();
+            reportWordToolStripMenuItem = new ToolStripMenuItem();
+            reportExcelToolStripMenuItem = new ToolStripMenuItem();
+            reportPdfToolStripMenuItem = new ToolStripMenuItem();
             menuStripMain.SuspendLayout();
             SuspendLayout();
             // 
             // menuStripMain
             // 
-            menuStripMain.Items.AddRange(new ToolStripItem[] { directoriesToolStripMenuItem, operationsToolStripMenuItem, reportsToolStripMenuItem });
+            menuStripMain.Items.AddRange([directoriesToolStripMenuItem, operationsToolStripMenuItem, reportsToolStripMenuItem]);
             menuStripMain.Location = new Point(0, 0);
             menuStripMain.Name = "menuStripMain";
             menuStripMain.Size = new Size(800, 24);
@@ -42,7 +45,7 @@
             // 
             // directoriesToolStripMenuItem
             // 
-            directoriesToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { categoriesToolStripMenuItem, roomsToolStripMenuItem, guestsToolStripMenuItem, extraServicesToolStripMenuItem });
+            directoriesToolStripMenuItem.DropDownItems.AddRange([categoriesToolStripMenuItem, roomsToolStripMenuItem, guestsToolStripMenuItem, extraServicesToolStripMenuItem]);
             directoriesToolStripMenuItem.Name = "directoriesToolStripMenuItem";
             directoriesToolStripMenuItem.Size = new Size(94, 20);
             directoriesToolStripMenuItem.Text = "Справочники";
@@ -77,7 +80,7 @@
             // 
             // operationsToolStripMenuItem
             // 
-            operationsToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { bookingsToolStripMenuItem, serviceOrdersToolStripMenuItem });
+            operationsToolStripMenuItem.DropDownItems.AddRange([bookingsToolStripMenuItem, serviceOrdersToolStripMenuItem]);
             operationsToolStripMenuItem.Name = "operationsToolStripMenuItem";
             operationsToolStripMenuItem.Size = new Size(75, 20);
             operationsToolStripMenuItem.Text = "Операции";
@@ -98,9 +101,31 @@
             // 
             // reportsToolStripMenuItem
             // 
+            reportsToolStripMenuItem.DropDownItems.AddRange([reportWordToolStripMenuItem, reportExcelToolStripMenuItem, reportPdfToolStripMenuItem]);
             reportsToolStripMenuItem.Name = "reportsToolStripMenuItem";
             reportsToolStripMenuItem.Size = new Size(60, 20);
             reportsToolStripMenuItem.Text = "Отчеты";
+            // 
+            // reportWordToolStripMenuItem
+            // 
+            reportWordToolStripMenuItem.Name = "reportWordToolStripMenuItem";
+            reportWordToolStripMenuItem.Size = new Size(260, 22);
+            reportWordToolStripMenuItem.Text = "Справочники в Word (.docx)";
+            reportWordToolStripMenuItem.Click += ReportWordToolStripMenuItem_Click;
+            // 
+            // reportExcelToolStripMenuItem
+            // 
+            reportExcelToolStripMenuItem.Name = "reportExcelToolStripMenuItem";
+            reportExcelToolStripMenuItem.Size = new Size(260, 22);
+            reportExcelToolStripMenuItem.Text = "Операции за период в Excel (.xlsx)";
+            reportExcelToolStripMenuItem.Click += ReportExcelToolStripMenuItem_Click;
+            // 
+            // reportPdfToolStripMenuItem
+            // 
+            reportPdfToolStripMenuItem.Name = "reportPdfToolStripMenuItem";
+            reportPdfToolStripMenuItem.Size = new Size(260, 22);
+            reportPdfToolStripMenuItem.Text = "Диаграмма бронирований в PDF (.pdf)";
+            reportPdfToolStripMenuItem.Click += ReportPdfToolStripMenuItem_Click;
             // 
             // FormMainHotel
             // 
@@ -132,5 +157,8 @@
         private ToolStripMenuItem bookingsToolStripMenuItem;
         private ToolStripMenuItem serviceOrdersToolStripMenuItem;
         private ToolStripMenuItem reportsToolStripMenuItem;
+        private ToolStripMenuItem reportWordToolStripMenuItem;
+        private ToolStripMenuItem reportExcelToolStripMenuItem;
+        private ToolStripMenuItem reportPdfToolStripMenuItem;
     }
 }
