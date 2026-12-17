@@ -1,15 +1,21 @@
-﻿using System;
-using System.Windows.Forms;
+﻿using ProjectHotel.Repositories;
 using Unity;
-using ProjectHotel.Repositories;
 
 namespace ProjectHotel.Forms;
 
+/// <summary>
+/// Форма справочника гостей гостиницы.
+/// </summary>
 public partial class FormGuests : Form
 {
     private readonly IUnityContainer _container;
     private readonly IGuestRepository _repository;
 
+    /// <summary>
+    /// Инициализирует форму списка гостей.
+    /// </summary>
+    /// <param name="container">IoC-контейнер для открытия формы редактирования.</param>
+    /// <param name="repository">Репозиторий гостей.</param>
     public FormGuests(IUnityContainer container, IGuestRepository repository)
     {
         InitializeComponent();
@@ -17,39 +23,81 @@ public partial class FormGuests : Form
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
     }
 
+    /// <inheritdoc />
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        (_repository as IDisposable)?.Dispose();
+        base.OnFormClosed(e);
+    }
+
     private void FormGuests_Load(object? sender, EventArgs e) => LoadList();
 
     private void ButtonAdd_Click(object? sender, EventArgs e)
     {
-        try { _container.Resolve<FormGuest>().ShowDialog(); LoadList(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при добавлении", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        try
+        {
+            using var form = _container.Resolve<FormGuest>();
+            form.ShowDialog();
+            LoadList();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Ошибка при добавлении", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void ButtonUpd_Click(object? sender, EventArgs e)
     {
-        if (!TryGetIdentifierFromSelectedRow(out var id)) return;
+        if (!TryGetIdentifierFromSelectedRow(out int id))
+        {
+            return;
+        }
+
         try
         {
-            var form = _container.Resolve<FormGuest>();
+            using var form = _container.Resolve<FormGuest>();
             form.Id = id;
             form.ShowDialog();
             LoadList();
         }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при изменении", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Ошибка при изменении", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void ButtonDel_Click(object? sender, EventArgs e)
     {
-        if (!TryGetIdentifierFromSelectedRow(out var id)) return;
-        if (MessageBox.Show("Удалить гостя?", "Удаление", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-        try { _repository.Delete(id); LoadList(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при удалении", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        if (!TryGetIdentifierFromSelectedRow(out int id))
+        {
+            return;
+        }
+        if (MessageBox.Show("Удалить гостя?", "Удаление", MessageBoxButtons.YesNo) != DialogResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            _repository.Delete(id);
+            LoadList();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Ошибка при удалении", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void LoadList()
     {
-        try { dataGridViewData.DataSource = _repository.ReadAll(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        try
+        {
+            dataGridViewData.DataSource = _repository.ReadAll();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Ошибка при загрузке", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private bool TryGetIdentifierFromSelectedRow(out int id)
@@ -60,7 +108,7 @@ public partial class FormGuests : Form
             MessageBox.Show("Нет выбранной записи", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
-        id = Convert.ToInt32(dataGridViewData.SelectedRows[0].Cells["GuestId"].Value);
-        return true;
+
+        return int.TryParse(dataGridViewData.SelectedRows[0].Cells["GuestId"].Value?.ToString(), out id);
     }
 }

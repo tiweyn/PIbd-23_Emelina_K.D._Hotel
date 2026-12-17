@@ -1,27 +1,51 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Windows.Forms;
-using ProjectHotel.Entities;
+﻿using ProjectHotel.Entities;
 using ProjectHotel.Repositories;
 
 namespace ProjectHotel.Forms;
 
+/// <summary>
+/// Форма оформления заказа дополнительных услуг.
+/// </summary>
 public partial class FormServiceOrder : Form
 {
     private readonly IServiceOrderRepository _orderRepository;
 
-    public FormServiceOrder(IServiceOrderRepository orderRepository, IBookingRepository bookingRepository, IExtraServiceRepository serviceRepository)
+    /// <summary>
+    /// Инициализирует форму оформления заказа дополнительных услуг.
+    /// </summary>
+    /// <param name="orderRepository">Репозиторий заказов услуг.</param>
+    /// <param name="bookingRepository">Репозиторий бронирований для выпадающего списка.</param>
+    /// <param name="serviceRepository">Репозиторий дополнительных услуг для таблицы позиций.</param>
+    public FormServiceOrder(
+        IServiceOrderRepository orderRepository,
+        IBookingRepository bookingRepository,
+        IExtraServiceRepository serviceRepository)
     {
         InitializeComponent();
         _orderRepository = orderRepository ?? throw new ArgumentNullException(nameof(orderRepository));
+        ArgumentNullException.ThrowIfNull(bookingRepository);
+        ArgumentNullException.ThrowIfNull(serviceRepository);
 
-        comboBoxBooking.DataSource = bookingRepository.ReadAll();
-        comboBoxBooking.DisplayMember = "BookingId";
-        comboBoxBooking.ValueMember = "BookingId";
+        using (bookingRepository as IDisposable)
+        {
+            comboBoxBooking.DataSource = bookingRepository.ReadAll();
+            comboBoxBooking.DisplayMember = "BookingId";
+            comboBoxBooking.ValueMember = "BookingId";
+        }
 
-        ColumnService.DataSource = serviceRepository.ReadAll();
-        ColumnService.DisplayMember = "ServiceName";
-        ColumnService.ValueMember = "ServiceId";
+        using (serviceRepository as IDisposable)
+        {
+            ColumnService.DataSource = serviceRepository.ReadAll();
+            ColumnService.DisplayMember = "ServiceName";
+            ColumnService.ValueMember = "ServiceId";
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        (_orderRepository as IDisposable)?.Dispose();
+        base.OnFormClosed(e);
     }
 
     private void ButtonSave_Click(object? sender, EventArgs e)
@@ -30,19 +54,22 @@ public partial class FormServiceOrder : Form
         {
             if (comboBoxBooking.SelectedIndex < 0 || dataGridViewServices.RowCount < 1)
             {
-                throw new Exception("Имеются незаполненные поля");
+                throw new InvalidOperationException("Имеются незаполненные поля");
             }
 
-            var items = CreateListItemsFromDataGrid();
+            List<ServiceOrderItem> items = CreateListItemsFromDataGrid();
             if (items.Count == 0)
             {
-                throw new Exception("Имеются незаполненные поля");
+                throw new InvalidOperationException("Имеются незаполненные поля");
             }
 
             _orderRepository.Create(ServiceOrder.CreateOperation(0, (int)comboBoxBooking.SelectedValue!, items));
             Close();
         }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка при сохранении", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Ошибка при сохранении", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private List<ServiceOrderItem> CreateListItemsFromDataGrid()
@@ -50,12 +77,32 @@ public partial class FormServiceOrder : Form
         var list = new List<ServiceOrderItem>();
         foreach (DataGridViewRow row in dataGridViewServices.Rows)
         {
-            if (row.Cells["ColumnService"].Value == null || row.Cells["ColumnCount"].Value == null)
+            if (row.IsNewRow)
             {
                 continue;
             }
-            list.Add(ServiceOrderItem.CreateElement(0, Convert.ToInt32(row.Cells["ColumnService"].Value), Convert.ToInt32(row.Cells["ColumnCount"].Value)));
+
+            object? serviceCellValue = row.Cells["ColumnService"].Value;
+            object? countCellValue = row.Cells["ColumnCount"].Value;
+
+            if (serviceCellValue is null && string.IsNullOrWhiteSpace(countCellValue?.ToString()))
+            {
+                continue;
+            }
+
+            if (serviceCellValue is null || !int.TryParse(serviceCellValue.ToString(), out int serviceId) || serviceId <= 0)
+            {
+                throw new InvalidOperationException("Выберите услугу в каждой заполненной строке заказа.");
+            }
+
+            if (!int.TryParse(countCellValue?.ToString()?.Trim(), out int count) || count <= 0)
+            {
+                throw new InvalidOperationException("Количество услуги должно быть целым положительным числом.");
+            }
+
+            list.Add(ServiceOrderItem.CreateElement(0, serviceId, count));
         }
+
         return list;
     }
 
